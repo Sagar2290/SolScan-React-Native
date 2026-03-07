@@ -1,6 +1,16 @@
-const RPC = "https://api.mainnet-beta.solana.com";
+import { useWalletStore } from "@/stores/wallet-store";
 
-const rpc = async (method: string, params: any[]) => {
+export const getRPC = () => {
+
+  const isDevnet = useWalletStore.getState().isDevnet;
+
+  return isDevnet
+    ? "https://api.devnet.solana.com"
+    : "https://api.mainnet-beta.solana.com";
+};
+
+export const rpc = async (method: string, params: any[]) => {
+  const RPC = getRPC();
   const res = await fetch(RPC, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
