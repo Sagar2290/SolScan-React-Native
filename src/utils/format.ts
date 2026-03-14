@@ -1,3 +1,5 @@
+import { PublicKey } from "@solana/web3.js";
+
 export const short = (s: string, n = 4) => `${s.slice(0, n)}...${s.slice(-n)}`;
 
 export const timeAgo = (ts: number) => {
@@ -20,4 +22,13 @@ export const formatLargeNumber = (n: number) => {
   if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`;
   if (n >= 1_000) return `$${(n / 1_000).toFixed(2)}K`;
   return `$${n.toFixed(2)}`;
+};
+
+// decode base64 address to PublicKey (phantom returns base64 encoded addresses)
+export const decodeAddress = (address: string): PublicKey => {
+  if (address.includes("=") || address.includes("+") || address.includes("/")) {
+    const bytes = Uint8Array.from(atob(address), (c) => c.charCodeAt(0));
+    return new PublicKey(bytes);
+  }
+  return new PublicKey(address);
 };
