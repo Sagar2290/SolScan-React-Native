@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -21,9 +21,12 @@ import { SearchBar } from "@/components/SearchBar";
 import { Ionicons } from "@expo/vector-icons";
 import { useWalletStore } from "@/stores/wallet-store";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { ConnectButton } from "@/components/ConnectButton";
+import { useWallet } from "@/hooks/useWallet";
 
 export default function WalletScreen() {
   const router = useRouter();
+  const wallet = useWallet();
 
   const { address: addr } = useLocalSearchParams<{ address?: string }>();
 
@@ -76,6 +79,17 @@ export default function WalletScreen() {
     setTxns([]);
   };
 
+  // fetch connected wallet data when wallet connects
+  const prevConnected = useRef(false);
+  useEffect(() => {
+    if (wallet.connected && wallet.publicKey && !prevConnected.current) {
+      const addr = wallet.publicKey.toBase58();
+      setAddress(addr);
+      searchFromHistory(addr);
+    }
+    prevConnected.current = wallet.connected;
+  }, [wallet.connected, wallet.publicKey]);
+
   const searchFromHistory = async (addr: string) => {
     try {
       setAddress(addr);
@@ -113,9 +127,20 @@ export default function WalletScreen() {
             <TouchableOpacity style={s.networkToggle} onPress={toggleNetwork}>
               <View style={[s.networkDot, isDevnet && s.networkDotDevnet]} />
               <Text style={s.networkText}>
-                {isDevnet ? "Devnet" : "Mainnet"}first
+                {isDevnet ? "Devnet" : "Mainnet"}
               </Text>
             </TouchableOpacity>
+          </View>
+
+          <View style={s.header}>
+            <Text style={s.title}>◎ SolScan</Text>
+            <ConnectButton
+              connected={wallet.connected}
+              connecting={wallet.connecting}
+              publicKey={wallet.publicKey?.toBase58() ?? null}
+              onConnect={wallet.connect}
+              onDisconnect={wallet.disconnect}
+            />
           </View>
 
           <SearchBar
@@ -176,6 +201,15 @@ export default function WalletScreen() {
                 <Text style={s.sol}>SOL</Text>
               </View>
               <Text style={s.addr}>{short(address.trim(), 6)}</Text>
+              {wallet.connected && (
+                <TouchableOpacity
+                  style={s.sendNav}
+                  onPress={() => router.push("/send")}
+                >
+                  <Ionicons name="paper-plane" size={18} color="#0D0D12" />
+                  <Text style={s.sendNavText}>Send SOL</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
 
@@ -218,9 +252,12 @@ export default function WalletScreen() {
                 renderItem={({ item }) => (
                   <TouchableOpacity
                     style={s.row}
-                    onPress={() =>
-                      Linking.openURL(`https://solscan.io/tx/${item.sig}`)
-                    }
+                    onPress={() => {
+                      const clusterParam = isDevnet ? "?cluster=devnet" : "";
+                      Linking.openURL(
+                        `https://solscan.io/tx/${item.sig}${clusterParam}`,
+                      );
+                    }}
                   >
                     <View>
                       <Text style={s.mint}>{short(item.sig, 8)}</Text>
@@ -458,5 +495,21 @@ const s = StyleSheet.create({
     color: "#6B7280",
     fontSize: 12,
     marginTop: 4,
+  },
+  sendNav: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#14F195",
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+    marginTop: 20,
+    gap: 8,
+  },
+  sendNavText: {
+    color: "#0D0D12",
+    fontSize: 15,
+    fontWeight: "600",
   },
 });

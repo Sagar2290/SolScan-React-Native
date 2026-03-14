@@ -1,14 +1,31 @@
 import { Stack } from "expo-router";
-import { StyleSheet } from "react-native";
+import {
+  Keyboard,
+  StyleSheet,
+  TouchableWithoutFeedback,
+  View,
+} from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import "@/polyfills";
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider style={s.safe}>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="token/[mint]" />
-      </Stack>
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <View style={{ flex: 1 }}>
+          {/* Your screen content */}
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="token/[mint]" />
+            <Stack.Screen
+              name="send"
+              options={{
+                presentation: "modal", // slides up from bottom like a sheet
+              }}
+            />
+          </Stack>
+        </View>
+      </TouchableWithoutFeedback>
     </SafeAreaProvider>
   );
 }
